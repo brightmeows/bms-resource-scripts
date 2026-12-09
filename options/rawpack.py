@@ -2,6 +2,7 @@ import contextlib
 import shutil
 from pathlib import Path
 
+from bms import normalize_ext
 from fs.move import is_dir_having_file, move_elements_across_dir
 from fs.name import extract_dir_number
 from fs.rawpack import (
@@ -180,7 +181,7 @@ def _set_file_num(
         if file_path.stat().st_size == 0:
             continue
         # Is Allowed?
-        file_ext = file_name.rsplit(".", 1)[-1]
+        file_ext = normalize_ext(file_name.rsplit(".", 1)[-1])
         allowed = allow_others
         if file_ext in allow_ext:
             allowed = True

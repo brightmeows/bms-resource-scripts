@@ -4,6 +4,8 @@ import shutil
 from enum import Enum
 from pathlib import Path
 
+from bms import normalize_ext
+
 
 class SoftSyncExec(Enum):
     NONE = 0
@@ -171,7 +173,7 @@ def sync_folder(
             # Src: File
             # Check Ext
             ext_check_passed = preset.allow_other_exts
-            ext = src_element.rsplit(".")[-1]
+            ext = normalize_ext(src_element.rsplit(".", 1)[-1])
             if ext in preset.allow_src_exts:
                 ext_check_passed = True
             if ext in preset.disallow_src_exts:

@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
+from bms import normalize_ext
+
 
 def is_dir_having_file(dir_path: Path) -> bool:
     has_file = False
@@ -51,6 +53,7 @@ class ReplaceOptions:
 
 
 REPLACE_OPTION_UPDATE_PACK = ReplaceOptions(
+    # ext 键为无点小写形式；谱面类键对应 CHART_FILE_EXTS 加 txt
     ext=dict.fromkeys(["bms", "bml", "bme", "pms", "txt", "bmson"], ReplaceAction.CheckReplace),
     default=ReplaceAction.Replace,
 )
@@ -100,8 +103,7 @@ def move_elements_across_dir(
 
     def plan_move_file(ori_path: Path, dst_path: Path) -> tuple[Path, Path] | None:
         # Replace?
-        file_ext = ori_path.suffix
-        file_ext = file_ext.removeprefix(".")
+        file_ext = normalize_ext(ori_path.suffix)
         action = replace_options.ext.get(file_ext) or replace_options.default
 
         def plan_move() -> tuple[Path, Path]:

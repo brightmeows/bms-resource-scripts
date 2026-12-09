@@ -2,7 +2,7 @@ import difflib
 import shutil
 from pathlib import Path
 
-from bms import MEDIA_FILE_EXTS, BMSInfo, get_dir_bms_info
+from bms import MEDIA_FILE_EXTS, BMSInfo, get_dir_bms_info, normalize_ext
 from bms.encoding import BOFTT_ID_SPECIFIC_ENCODING_TABLE
 from fs import SIMILARITY_CONTENT_TRIGGER, bms_dir_similarity
 from fs.move import REPLACE_OPTION_UPDATE_PACK, move_elements_across_dir
@@ -284,7 +284,7 @@ def remove_zero_sized_media_files(current_dir: Path, print_dir: bool = False) ->
                 continue
 
             # 检查是否为大小为0的媒体文件
-            if not element_name.endswith(MEDIA_FILE_EXTS):
+            if f".{normalize_ext(element_path.suffix)}" not in MEDIA_FILE_EXTS:
                 continue
             if element_path.stat().st_size > 0:
                 continue

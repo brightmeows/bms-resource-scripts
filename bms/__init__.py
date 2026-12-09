@@ -18,6 +18,11 @@ IMAGE_FILE_EXTS = (".jpg", ".png", ".bmp", ".svg")
 MEDIA_FILE_EXTS = AUDIO_FILE_EXTS + VIDEO_FILE_EXTS + IMAGE_FILE_EXTS
 
 
+def normalize_ext(ext: str) -> str:
+    """扩展名规范形：去前导点并转小写，用于与无点扩展名表比对。"""
+    return ext.removeprefix(".").lower()
+
+
 def get_dir_bms_list(dir_path: Path, id_encoding_table: dict[str, str] | None = None) -> list[BMSInfo]:
     """仅寻找该目录第一层的文件。
 
