@@ -93,73 +93,6 @@ def undo_split_pack(root_dir: Path) -> None:
             print(f" - Move failed for {len(move_failed)} element(s) from {from_dir}, kept in source.")
 
 
-def merge_split_folders(root_dir: Path) -> None:
-    dir_names: list[str] = [p.name for p in root_dir.iterdir() if p.is_dir()]
-
-    pairs: list[tuple[str, str]] = []
-
-    for dir_name in dir_names:
-        dir_path = root_dir / dir_name
-        if not dir_path.is_dir():
-            continue
-        # Situation 1: endswith "]"
-        if dir_name.endswith("]"):
-            # Find dir_name_without_artist
-            dir_name_mps_i = dir_name.rfind("[")
-            if dir_name_mps_i == -1:
-                continue
-            dir_name_without_artist = dir_name[: dir_name_mps_i - 1]
-            if len(dir_name_without_artist) == 0:
-                continue
-            # Check folder
-            dir_path_without_artist = root_dir / dir_name_without_artist
-            if not dir_path_without_artist.is_dir():
-                continue
-            # Check has another folders
-            dir_names_with_starter = [
-                dir_name for dir_name in dir_names if dir_name.startswith(f"{dir_name_without_artist} [")
-            ]
-            if len(dir_names_with_starter) > MAX_PREFIX_DIR_COUNT:
-                print(
-                    f" !_! {dir_name_without_artist} have more than {MAX_PREFIX_DIR_COUNT} folders!"
-                    f" {dir_names_with_starter}"
-                )
-                continue
-
-            # Append
-            pairs.append((dir_name, dir_name_without_artist))
-
-    last_from_dir_name = ""
-    duplicate_list: list[str] = []
-    for _target_dir_name, from_dir_name in pairs:
-        if last_from_dir_name == from_dir_name:
-            duplicate_list.append(from_dir_name)
-        last_from_dir_name = from_dir_name
-
-    if len(duplicate_list) > 0:
-        print("Duplicate!")
-        for name in duplicate_list:
-            print(f" -> {name}")
-        msg = f"Found duplicate target directories: {duplicate_list}"
-        raise ValueError(msg)
-
-    # Confirm
-    for target_dir_name, from_dir_name in pairs:
-        # Print
-        print(f"- Find Dir pair: {target_dir_name} <- {from_dir_name}")
-
-    selection = input(f"There are {len(pairs)} actions. Do transferring? [y/N]:")
-    if not selection.lower().startswith("y"):
-        print("Aborted.")
-        return
-
-    for target_dir_name, from_dir_name in pairs:
-        from_dir_path = root_dir / from_dir_name
-        target_dir_path = root_dir / target_dir_name
-        print(f" - Moving: {target_dir_name} <- {from_dir_name}")
-        move_elements_across_dir(from_dir_path, target_dir_path)
-
-
 def move_works_in_pack(root_dir_from: Path, root_dir_to: Path) -> None:
     if root_dir_from == root_dir_to:
         return
@@ -319,8 +252,6 @@ def move_out_works(target_root_dir: Path) -> None:
 
 
 SIMILARITY_NAME_TRIGGER = 0.7
-# 同名目录前缀检查时允许的最大同名前缀目录数
-MAX_PREFIX_DIR_COUNT = 2
 
 
 def _subdir_names(dir_path: Path) -> list[str]:
@@ -520,13 +451,5 @@ OPTIONS: list[Option] = [
         name="BMS大包目录：将该目录中文件名相似的子文件夹，合并到各平级目录中",
         inputs=[Input(InputType.Path, "Dir")],
         check_func=is_root_dir,
-    ),
-]
-
-OPTIONS_LEGACY: list[Option] = [
-    Option(
-        merge_split_folders,
-        inputs=[Input(InputType.Path, "")],
-        check_func=is_not_a_dir,
     ),
 ]

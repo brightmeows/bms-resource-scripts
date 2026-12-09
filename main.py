@@ -5,37 +5,27 @@ import options.bms_folder_event
 import options.bms_folder_media
 import options.rawpack
 import scripts.pack
-from options import callable_name
+from options import Option, callable_name
 
-OPTIONS = (
-    options.bms_events.OPTIONS
-    + options.bms_folder.OPTIONS
-    + options.bms_folder_bigpack.OPTIONS
-    + options.bms_folder_event.OPTIONS
-    + options.bms_folder_media.OPTIONS
-    + options.rawpack.OPTIONS
-    + scripts.pack.OPTIONS
-)
+# 菜单分组：模块顺序与展示名在此一处定义，编号映射由它派生
+MODULE_GROUPS: list[tuple[str, list[Option]]] = [
+    ("BMS活动", options.bms_events.OPTIONS),
+    ("BMS根目录", options.bms_folder.OPTIONS),
+    ("BMS大包目录", options.bms_folder_bigpack.OPTIONS),
+    ("BMS活动目录", options.bms_folder_event.OPTIONS),
+    ("BMS媒体", options.bms_folder_media.OPTIONS),
+    ("BMS原文件", options.rawpack.OPTIONS),
+    ("大包脚本", scripts.pack.OPTIONS),
+]
 
 
 def main() -> None:
-    # 按模块分组功能
-    module_groups = [
-        ("BMS活动", options.bms_events.OPTIONS),
-        ("BMS根目录", options.bms_folder.OPTIONS),
-        ("BMS大包目录", options.bms_folder_bigpack.OPTIONS),
-        ("BMS活动目录", options.bms_folder_event.OPTIONS),
-        ("BMS媒体", options.bms_folder_media.OPTIONS),
-        ("BMS原文件", options.rawpack.OPTIONS),
-        ("大包脚本", scripts.pack.OPTIONS),
-    ]
-
     # 构建编号映射
     option_map = {}
     current_number = 1
 
     print("功能列表如下：")
-    for module_name, module_options in module_groups:
+    for module_name, module_options in MODULE_GROUPS:
         print(f"\n【{module_name}】")
         for option in module_options:
             option_map[current_number] = option
