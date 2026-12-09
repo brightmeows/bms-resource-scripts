@@ -46,25 +46,25 @@ def parse_bms_file(file_path: Path, encoding: str | None = None) -> BMSInfo:
         for raw_line in file_str.splitlines():
             line = raw_line.strip()
             if line.startswith("#ARTIST"):
-                artist = line.replace("#ARTIST", "").strip()
+                artist = line.replace("#ARTIST", "", 1).strip()
             elif line.startswith("#TITLE"):
-                title = line.replace("#TITLE", "").strip()
+                title = line.replace("#TITLE", "", 1).strip()
             elif line.startswith("#GENRE"):
-                genre = line.replace("#GENRE", "").strip()
+                genre = line.replace("#GENRE", "", 1).strip()
             elif line.startswith("#PLAYLEVEL"):
-                value_str = line.replace("#PLAYLEVEL", "").strip()
+                value_str = line.replace("#PLAYLEVEL", "", 1).strip()
                 if len(value_str) > 0 and value_str.isdecimal():
                     playlevel_float = float(value_str)
                     playlevel = int(playlevel_float) if 0.0 <= playlevel_float <= PLAYLEVEL_MAX else -1
             elif line.startswith("#DIFFICULTY"):
-                value_str = line.replace("#DIFFICULTY", "").strip()
+                value_str = line.replace("#DIFFICULTY", "", 1).strip()
                 if len(value_str) > 0 and value_str.isdecimal():
                     value = int(float(value_str))
                     difficulty = BMSDifficulty(value) if 0 <= value <= DIFFICULTY_MAX else BMSDifficulty.Unknown
             elif line.startswith("#BMP"):
-                value_str = line.replace("#BMP", "").strip()
+                value_str = line.replace("#BMP", "", 1).strip()
                 ext = Path(value_str).suffix
-                if ext is not None:
+                if ext:
                     ext_list.append(ext)
 
     return BMSInfo(title, artist, genre, difficulty, playlevel, ext_list)
@@ -102,9 +102,13 @@ def parse_bmson_file(file_path: Path, encoding: str | None = None) -> BMSInfo:
         bga_headers = dict_get(bmson_info, "bga", "bga_header")
         if bga_headers is not None:
             for bga_header in bga_headers:
-                file_name = bga_header["name"]
+                if not isinstance(bga_header, dict):
+                    continue
+                file_name = bga_header.get("name")
+                if not file_name:
+                    continue
                 ext = Path(file_name).suffix
-                if ext is not None:
+                if ext:
                     ext_list.append(ext)
 
     return BMSInfo(title, artist, genre, difficulty, playlevel, ext_list)
