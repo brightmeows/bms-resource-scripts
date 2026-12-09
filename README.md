@@ -21,7 +21,7 @@
 1. 克隆项目：
 
 ```bash
-git clone https://gitee.com/MiyakoMeow/bms-resource-scripts
+git clone https://github.com/brightmeows/bms-resource-scripts
 cd bms-resource-scripts
 ```
 
@@ -52,6 +52,14 @@ uv run main.py
 | 功能 | 说明 |
 | --- | --- |
 | 跳转至作品信息页 | 打开 BMS 活动作品页面 |
+
+### BMS 活动目录
+
+| 功能 | 说明 |
+| --- | --- |
+| 检查编号对应的文件夹 | 按编号范围检查活动目录缺失，已命名目录同样计入 |
+| 创建只带有编号的空文件夹 | 按编号范围补建缺失目录 |
+| 生成活动作品的 xlsx 表格 | 按目录编号导出标题、艺术家与流派到 bms_list.xlsx |
 
 ### BMS 根目录
 
@@ -101,6 +109,7 @@ uv run main.py
 
 ```text
 bms-resource-scripts/
+├── main.py                # 主入口（交互式菜单）
 ├── bms/                    # BMS 文件解析模块
 │   ├── parse.py           # BMS/BMSON 文件解析
 │   ├── encoding.py        # 编码处理（支持 Shift-JIS、GBK 等）
@@ -109,13 +118,14 @@ bms-resource-scripts/
 │   ├── audio.py           # 音频格式转换
 │   └── video.py           # 视频格式转换
 ├── fs/                    # 文件系统操作模块
-│   ├── move.py            # 文件移动与合并
-│   ├── sync.py            # 文件夹同步
-│   ├── rawpack.py         # 压缩包处理
-│   └── name.py            # 文件名处理
-├── options/               # 命令行选项模块
-├── scripts/               # 打包脚本
-├── main.py                # 主入口
+│   ├── move.py            # 文件移动与合并（失败清单语义）
+│   ├── sync.py            # 文件夹软同步
+│   ├── rawpack.py         # 压缩包解压与缓存整理
+│   └── name.py            # 文件名合法化与编号提取
+├── options/               # 交互菜单选项与检查
+├── scripts/               # 大包流水线入口（pack.py）
+├── tools/                 # 仓库自带检查脚本（pre-commit 与 CI 共用）
+├── wasted/                # 遗留脚本，不参与打包
 └── pyproject.toml         # 项目配置
 ```
 
@@ -157,7 +167,7 @@ bms-resource-scripts/
 
 ## 相关链接
 
-- [Gitee 仓库](https://gitee.com/MiyakoMeow/bms-resource-scripts)
+- [GitHub 仓库](https://github.com/brightmeows/bms-resource-scripts)
 - BOFTT 大包下载：[123云盘](https://www.123pan.com/s/Sn7lVv-Mhzm)（提取码：ORtY）
 
 ## 开发
