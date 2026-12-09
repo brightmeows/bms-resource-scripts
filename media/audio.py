@@ -1,5 +1,6 @@
 import dataclasses
 import multiprocessing
+import struct
 import subprocess
 import tempfile
 import time
@@ -36,6 +37,9 @@ AUDIO_PRESETS = [
     AUDIO_PRESET_OGG_Q10,
 ]
 
+_WAV_FILE_HEADER_SIZE = 12
+_WAV_CHUNK_HEADER_SIZE = 8
+
 
 @dataclasses.dataclass
 class _AudioProcess:
@@ -64,6 +68,38 @@ def _get_audio_precess_cmd(
     return ""
 
 
+def _is_zero_sample_wav(file_path: Path) -> bool:
+    """
+    True for a complete but sample-less WAV: a RIFF/WAVE file whose "data"
+    chunk declares size 0 and nothing follows it (the 44-byte silent
+    keysound shell shipped by some BMS packs). Bytes after the "data"
+    header mean the header may just be unpatched with real audio
+    following, so such files are NOT classified here and keep the normal
+    conversion/failure path.
+    """
+    try:
+        with file_path.open("rb") as f:
+            head = f.read(_WAV_FILE_HEADER_SIZE)
+            if len(head) < _WAV_FILE_HEADER_SIZE or head[0:4] != b"RIFF" or head[8:12] != b"WAVE":
+                return False
+            pos = _WAV_FILE_HEADER_SIZE
+            while True:
+                f.seek(pos)
+                chunk_head = f.read(_WAV_CHUNK_HEADER_SIZE)
+                if len(chunk_head) < _WAV_CHUNK_HEADER_SIZE:
+                    return False
+                chunk_id = chunk_head[0:4]
+                chunk_size = struct.unpack("<I", chunk_head[4:8])[0]
+                if chunk_id == b"data":
+                    if chunk_size != 0:
+                        return False
+                    f.seek(pos + _WAV_CHUNK_HEADER_SIZE)
+                    return len(f.read(1)) == 0
+                pos += _WAV_CHUNK_HEADER_SIZE + chunk_size + (chunk_size & 1)
+    except OSError:
+        return False
+
+
 def transfer_audio_by_format_in_dir(
     dir_path: Path,
     input_exts: list[str],
@@ -79,6 +115,10 @@ def transfer_audio_by_format_in_dir(
     Origin files are only removed after the converted output is verified
     to exist and be non-empty. Files that fail every preset are kept on
     disk for manual handling; they are never deleted.
+
+    Complete-but-empty WAV files (zero-sized "data" chunk) are recognized
+    as silent keysounds: they are kept as-is, reported separately, and do
+    not count as conversion failures.
     """
 
     def check_input_file(dir_path: Path, file_name: str, input_exts: list[str]) -> Path | None:
@@ -139,15 +179,24 @@ def transfer_audio_by_format_in_dir(
 
     # Submit
     processes: list[_AudioProcess] = []
-    task_args: list[tuple[Path, int, AudioPreset]] = [
-        (dir_path / file_name, 0, presets[0])
-        for file_name in [p.name for p in dir_path.iterdir()]
-        if check_input_file(dir_path, file_name, input_exts) is not None
-    ]
+    silent_wav_files: list[Path] = []
+    task_args: list[tuple[Path, int, AudioPreset]] = []
+    for file_name in [p.name for p in dir_path.iterdir()]:
+        file_path = check_input_file(dir_path, file_name, input_exts)
+        if file_path is None:
+            continue
+        if file_path.suffix.lower() == ".wav" and _is_zero_sample_wav(file_path):
+            silent_wav_files.append(file_path)
+            continue
+        task_args.append((file_path, 0, presets[0]))
 
-    if len(task_args) > 0:
+    if len(task_args) + len(silent_wav_files) > 0:
         print("Entering dir:", dir_path, "Input ext:", input_exts)
         print("Preset:", presets)
+    if len(silent_wav_files) > 0:
+        print(f" ~_~ Silent keysound (0-sample WAV), kept as-is: {len(silent_wav_files)}")
+        for silent_file in silent_wav_files:
+            print(f"    - {silent_file.name}")
 
     # Count
     file_count = len(task_args)
