@@ -1,7 +1,7 @@
 import json
 import subprocess
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 """
 Media
@@ -18,8 +18,14 @@ def get_media_file_probe(file_path: Path) -> dict[Any, Any]:
         text=True,
         check=False,
     )
-    out = result.stdout
-    return cast(dict[Any, Any], json.loads(out))
+    try:
+        probe = json.loads(result.stdout) if result.stdout.strip() else None
+    except json.JSONDecodeError:
+        probe = None
+    if not isinstance(probe, dict):
+        print(f" !_! ffprobe failed or produced no JSON for {file_path}")
+        return {}
+    return probe
 
 
 """
@@ -36,13 +42,17 @@ class VideoInfo:
 
 def get_video_info(file_path: Path) -> VideoInfo | None:
     probe = get_media_file_probe(file_path)
-    for stream in probe["streams"]:
-        if stream["codec_type"] != "video":
+    for stream in probe.get("streams", []):
+        if stream.get("codec_type") != "video":
+            continue
+        width = stream.get("width")
+        height = stream.get("height")
+        if width is None or height is None:
             continue
         return VideoInfo(
-            int(stream["width"]),
-            int(stream["height"]),
-            int(stream["bit_rate"]),
+            int(width),
+            int(height),
+            int(stream.get("bit_rate") or 0),
         )
 
     return None
@@ -50,12 +60,16 @@ def get_video_info(file_path: Path) -> VideoInfo | None:
 
 def get_video_size(file_path: Path) -> tuple[int, int] | None:
     probe = get_media_file_probe(file_path)
-    for stream in probe["streams"]:
-        if stream["codec_type"] != "video":
+    for stream in probe.get("streams", []):
+        if stream.get("codec_type") != "video":
+            continue
+        width = stream.get("width")
+        height = stream.get("height")
+        if width is None or height is None:
             continue
         return (
-            int(stream["width"]),
-            int(stream["height"]),
+            int(width),
+            int(height),
         )
 
     return None
