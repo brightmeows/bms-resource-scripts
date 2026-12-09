@@ -4,11 +4,12 @@ import os
 import shutil
 import time
 import zipfile
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import py7zr
 import rarfile  # type: ignore[import-untyped]
+from py7zr.exceptions import ArchiveError
 
 from bms import CHART_FILE_EXTS
 from fs.move import move_elements_across_dir
@@ -54,9 +55,15 @@ def _try_decode_cp932_from_cp437(name: str) -> str | None:
         return None
 
 
-def unzip_zip_file_to_cache_dir(file_path: Path, cache_dir_path: Path) -> None:
+def unzip_zip_file_to_cache_dir(file_path: Path, cache_dir_path: Path) -> list[str]:
+    """解压 zip 到缓存目录，返回失败条目名清单（空即全部成功）。"""
     print(f"Extracting {file_path} to {cache_dir_path} (zip)")
-    zf = zipfile.ZipFile(file_path)
+    failed: list[str] = []
+    try:
+        zf = zipfile.ZipFile(file_path)
+    except (zipfile.BadZipFile, OSError) as e:
+        print(f" !_! Extract error: {e}")
+        return [file_path.name]
     infos = zf.infolist()
 
     # 先判断是否需要 cp932 解码（仅对非 UTF-8 条目）
@@ -81,61 +88,74 @@ def unzip_zip_file_to_cache_dir(file_path: Path, cache_dir_path: Path) -> None:
                 return sjis
         return info.filename
 
-    # 单条目任务：重新打开 zip 以避免多线程共享句柄
-    def extract_one(member_name: str) -> None:
-        with zipfile.ZipFile(file_path) as z2:
-            info = next(i for i in z2.infolist() if i.filename == member_name)
-            rel_name = decode_name(info)
-            out_path = _safe_join(cache_dir_path, Path(rel_name))
-            if info.is_dir() or rel_name.endswith("/"):
-                out_path.mkdir(parents=True, exist_ok=True)
-                _set_mtime(out_path, info.date_time)
-                return
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            with z2.open(info) as src, out_path.open("wb") as dst:
-                shutil.copyfileobj(src, dst, length=1024 * 1024)
+    def extract_one(info: zipfile.ZipInfo) -> None:
+        rel_name = decode_name(info)
+        out_path = _safe_join(cache_dir_path, Path(rel_name))
+        if info.is_dir() or rel_name.endswith("/"):
+            out_path.mkdir(parents=True, exist_ok=True)
             _set_mtime(out_path, info.date_time)
+            return
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        with zf.open(info) as src, out_path.open("wb") as dst:
+            shutil.copyfileobj(src, dst, length=1024 * 1024)
+        _set_mtime(out_path, info.date_time)
 
     max_workers = max(1, min(multiprocessing.cpu_count(), 4))
+    # ZipFile.open 自带内部锁（Python 3.7+），多线程共享同一句柄安全，
+    # 不必每条目重新打开并重扫中央目录
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = [executor.submit(extract_one, i.filename) for i in infos]
-        for f in as_completed(futures):
+        futures = [executor.submit(extract_one, i) for i in infos]
+        for info, f in zip(infos, futures, strict=True):
             try:
                 f.result()
             except Exception as e:
-                print(f" !_! Extract error: {e}")
-    zf.close()
+                print(f" !_! Extract error: {info.filename}: {e}")
+                failed.append(info.filename)
+    return failed
 
 
-def unzip_7z_file_to_cache_dir(file_path: Path, cache_dir_path: Path) -> None:
+def unzip_7z_file_to_cache_dir(file_path: Path, cache_dir_path: Path) -> list[str]:
     print(f"Extracting {file_path} to {cache_dir_path} (7z)")
-    sevenzip_file = py7zr.SevenZipFile(file_path)
-    sevenzip_file.extractall(cache_dir_path)
-    sevenzip_file.close()
+    try:
+        with py7zr.SevenZipFile(file_path) as sevenzip_file:
+            sevenzip_file.extractall(cache_dir_path)
+    except (OSError, ArchiveError) as e:
+        print(f" !_! Extract error: {e}")
+        return [file_path.name]
+    return []
 
 
-def unzip_rar_file_to_cache_dir(file_path: Path, cache_dir_path: Path) -> None:
+def unzip_rar_file_to_cache_dir(file_path: Path, cache_dir_path: Path) -> list[str]:
     print(f"Extracting {file_path} to {cache_dir_path} (RAR)")
-    rar_file = rarfile.RarFile(file_path)
-    rar_file.extractall(cache_dir_path)
-    rar_file.close()
+    try:
+        with rarfile.RarFile(file_path) as rar_file:
+            rar_file.extractall(cache_dir_path)
+    except (OSError, rarfile.Error) as e:
+        print(f" !_! Extract error: {e}")
+        return [file_path.name]
+    return []
 
 
-def unzip_file_to_cache_dir(file_path: Path, cache_dir_path: Path) -> None:
+def unzip_file_to_cache_dir(file_path: Path, cache_dir_path: Path) -> list[str]:
+    """按后缀解压或搬运到缓存目录，返回失败项清单（空即全部成功）。"""
     file_name = file_path.name
     file_suffix = file_path.suffix.lower()
     if file_suffix == ".zip":
-        unzip_zip_file_to_cache_dir(file_path, cache_dir_path)
-    elif file_suffix == ".7z":
-        unzip_7z_file_to_cache_dir(file_path, cache_dir_path)
-    elif file_suffix == ".rar":
-        unzip_rar_file_to_cache_dir(file_path, cache_dir_path)
-    else:
-        parts = file_name.split(" ", 1)
-        target_file_name = parts[1] if len(parts) > 1 else file_name
-        target_file_path = cache_dir_path / target_file_name
-        print(f"Coping {file_path} to {target_file_path}")
+        return unzip_zip_file_to_cache_dir(file_path, cache_dir_path)
+    if file_suffix == ".7z":
+        return unzip_7z_file_to_cache_dir(file_path, cache_dir_path)
+    if file_suffix == ".rar":
+        return unzip_rar_file_to_cache_dir(file_path, cache_dir_path)
+    parts = file_name.split(" ", 1)
+    target_file_name = parts[1] if len(parts) > 1 else file_name
+    target_file_path = cache_dir_path / target_file_name
+    print(f"Coping {file_path} to {target_file_path}")
+    try:
         shutil.copy(file_path, target_file_path)
+    except OSError as e:
+        print(f" !_! Copy error: {e}")
+        return [file_name]
+    return []
 
 
 def get_num_set_file_names(pack_dir: Path) -> list[str]:

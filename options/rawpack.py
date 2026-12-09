@@ -46,7 +46,10 @@ def unzip_numeric_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Path,
             cache_dir_path.mkdir()
 
         # Unpack & Copy
-        unzip_file_to_cache_dir(file_path, cache_dir_path)
+        extract_failed = unzip_file_to_cache_dir(file_path, cache_dir_path)
+        if extract_failed:
+            print(f" !_! {file_path}: extract failed for {len(extract_failed)} item(s). Kept in place.")
+            continue
 
         # Move files in dir
         move_result = move_out_files_in_folder_in_cache_dir(cache_dir_path)
@@ -122,7 +125,10 @@ def unzip_with_name_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Pat
             cache_dir_path.mkdir()
 
         # Unpack & Copy
-        unzip_file_to_cache_dir(file_path, cache_dir_path)
+        extract_failed = unzip_file_to_cache_dir(file_path, cache_dir_path)
+        if extract_failed:
+            print(f" !_! {file_path}: extract failed for {len(extract_failed)} item(s). Kept in place.")
+            continue
 
         # Move files in dir
         move_result = move_out_files_in_folder_in_cache_dir(cache_dir_path)
