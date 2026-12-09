@@ -30,13 +30,10 @@ def create_num_folders(root_dir: Path, folder_count: int) -> None:
 
 
 def generate_work_info_table(root_dir: Path) -> None:
-    print("Set default dir by env BOFTT_DIR")
-
-    # 创建一个 workbook
     workbook = openpyxl.Workbook()
-    workbook.create_sheet("BMS List")
-
-    worksheet = workbook["BMS List"]
+    worksheet = workbook.active
+    if worksheet is not None:
+        worksheet.title = "BMS List"
 
     # 访问目录下的BMS文件夹
     for dir_name in [p.name for p in root_dir.iterdir()]:

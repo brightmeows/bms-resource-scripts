@@ -2,10 +2,7 @@ from bms.parse import BMSInfo
 
 
 def get_valid_fs_name(ori_name: str) -> str:
-    """
-    Signs:
-    ：＼／＊？＂＜＞｜
-    """
+    """文件名非法字符换全角，另含叹号：：＼／＊？！＂＜＞｜。"""
     return (
         ori_name.replace(":", "：")
         .replace("\\", "＼")
