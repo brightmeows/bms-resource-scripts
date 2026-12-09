@@ -51,6 +51,9 @@ class _AudioProcess:
     stderr_file: IO[bytes] | None
     # True when the task was skipped because a valid target file already existed.
     target_existed: bool
+    # True when the input path equals the preset's output path: the file is
+    # already in the target format. Keep the origin file, spawn nothing.
+    same_as_target: bool = False
     error_message: str | None = None
 
 
@@ -147,6 +150,10 @@ def transfer_audio_by_format_in_dir(
     def spawn_parse_audio_process(file_path: Path, preset_index: int, preset: AudioPreset) -> _AudioProcess:
         # New cmd
         output_file_path = get_output_file_path(file_path, preset)
+        if file_path == output_file_path:
+            # 输入即输出：文件已是该预设的目标格式。先于"删除已有目标"
+            # 判断，避免删掉输入自身后转换必然失败、源文件丢失。
+            return _AudioProcess(file_path, preset_index, None, None, False, True)
         # Target File exists?
         if output_file_path.is_file():
             if output_file_path.stat().st_size > 0 and not remove_existing_target_file:
@@ -221,7 +228,9 @@ def transfer_audio_by_format_in_dir(
                 # No process: either skipped because a valid target file
                 # already existed (same as a success), or no command for
                 # this preset (same as a failure).
-                if task.target_existed:
+                if task.same_as_target:
+                    pass
+                elif task.target_existed:
                     remove_origin_file(task.file_path)
                 else:
                     switch_next = True
