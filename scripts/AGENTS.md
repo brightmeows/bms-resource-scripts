@@ -18,6 +18,9 @@
 - `pack_raw_to_hq` 与 `pack_setup_rawpack_to_hq` 的第 3/4 步必须成对：先 `bms_folder_transfer_audio` 转音频，再 `remove_unneed_media_files(..., REMOVE_MEDIA_RULE_ORAJA)` 清冗余，顺序颠倒会误删可选格式。
 - 更新包流程依赖 `SYNC_PRESET_FOR_APPEND` 的软同步语义：`remove_src_same_files=True` 把与主目录相同的文件从差量目录移除，最后 `remove_empty_folder` 清空壳目录。
 - 处理成功的原始包移入 `<pack_dir>/BOFTTPacks/`，失败保留原地；不要在这里删除原始包。
+- 解压或搬运失败时压缩包保留原地并跳过后续步骤，失败清单由 `fs` 层返回；大包生成器按返回值决定人工介入。
+- 更新包流程在软同步之前先 `remove_empty_folder` 清 `root_dir` 空壳（如 CacheDir），同步之后再清一次同步产生的空目录，避免空目录混入差量产物。
+- 对实验性操作先用副本验证：本目录入口会改写目标目录与原始包位置。
 - 交互入口（`Option`）从 `main.py` 汇总，新增入口沿用 `check_func` 先检查外部工具（`check_flac_exec`、`check_oggenc_exec`、`check_ffmpeg_exec`）。
 
 ## 坑

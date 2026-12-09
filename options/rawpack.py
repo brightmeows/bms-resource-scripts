@@ -2,7 +2,9 @@ import contextlib
 import shutil
 from pathlib import Path
 
+from bms import normalize_ext
 from fs.move import is_dir_having_file, move_elements_across_dir
+from fs.name import extract_dir_number, get_valid_fs_name
 from fs.rawpack import (
     get_num_set_file_names,
     move_out_files_in_folder_in_cache_dir,
@@ -44,7 +46,10 @@ def unzip_numeric_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Path,
             cache_dir_path.mkdir()
 
         # Unpack & Copy
-        unzip_file_to_cache_dir(file_path, cache_dir_path)
+        extract_failed = unzip_file_to_cache_dir(file_path, cache_dir_path)
+        if extract_failed:
+            print(f" !_! {file_path}: extract failed for {len(extract_failed)} item(s). Kept in place.")
+            continue
 
         # Move files in dir
         move_result = move_out_files_in_folder_in_cache_dir(cache_dir_path)
@@ -57,12 +62,8 @@ def unzip_numeric_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Path,
             dir_path = root_dir / dir_name
             if not dir_path.is_dir():
                 continue
-            # 确保精确匹配：id_str 后面必须是分隔符或字符串结束
-            # 避免将 "1" 匹配到 "10"、"11" 等
-            if not dir_name.startswith(id_str):
-                continue
-            remaining = dir_name[len(id_str) :]
-            if not (len(remaining) == 0 or remaining[0] in ". "):
+            # 精确匹配编号，避免将 "1" 匹配到 "10"、"11" 等
+            if extract_dir_number(dir_name) != id_str:
                 continue
             target_dir_path = dir_path
 
@@ -72,8 +73,10 @@ def unzip_numeric_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Path,
 
         # Move cache to bms dir
         print(f" > Moving files in {cache_dir_path} to {target_dir_path}")
-        move_elements_across_dir(cache_dir_path, target_dir_path)
-        with contextlib.suppress(FileNotFoundError):
+        move_failed = move_elements_across_dir(cache_dir_path, target_dir_path)
+        if move_failed:
+            print(f" - Move failed for {len(move_failed)} element(s), kept in cache: {move_failed}")
+        with contextlib.suppress(OSError):
             cache_dir_path.rmdir()
 
         # Move File to Another dir
@@ -109,6 +112,8 @@ def unzip_with_name_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Pat
         # 获取文件名（不含扩展名），并移除末尾的所有点号
         file_name_without_ext = file_path.stem
         file_name_without_ext = file_name_without_ext.rstrip(".")
+        # 目录名合法化，避免包名含 Windows 非法字符时 mkdir 失败
+        file_name_without_ext = get_valid_fs_name(file_name_without_ext)
 
         # Prepare an empty cache dir
         cache_dir_path = cache_dir / file_name_without_ext
@@ -120,7 +125,10 @@ def unzip_with_name_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Pat
             cache_dir_path.mkdir()
 
         # Unpack & Copy
-        unzip_file_to_cache_dir(file_path, cache_dir_path)
+        extract_failed = unzip_file_to_cache_dir(file_path, cache_dir_path)
+        if extract_failed:
+            print(f" !_! {file_path}: extract failed for {len(extract_failed)} item(s). Kept in place.")
+            continue
 
         # Move files in dir
         move_result = move_out_files_in_folder_in_cache_dir(cache_dir_path)
@@ -131,8 +139,10 @@ def unzip_with_name_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Pat
 
         # Move cache to bms dir
         print(f" > Moving files in {cache_dir_path} to {target_dir_path}")
-        move_elements_across_dir(cache_dir_path, target_dir_path)
-        with contextlib.suppress(FileNotFoundError):
+        move_failed = move_elements_across_dir(cache_dir_path, target_dir_path)
+        if move_failed:
+            print(f" - Move failed for {len(move_failed)} element(s), kept in cache: {move_failed}")
+        with contextlib.suppress(OSError):
             cache_dir_path.rmdir()
 
         # Move File to Another dir
@@ -179,7 +189,7 @@ def _set_file_num(
         if file_path.stat().st_size == 0:
             continue
         # Is Allowed?
-        file_ext = file_name.rsplit(".", 1)[-1]
+        file_ext = normalize_ext(file_name.rsplit(".", 1)[-1])
         allowed = allow_others
         if file_ext in allow_ext:
             allowed = True

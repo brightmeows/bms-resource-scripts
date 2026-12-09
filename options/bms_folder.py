@@ -2,11 +2,11 @@ import difflib
 import shutil
 from pathlib import Path
 
-from bms import MEDIA_FILE_EXTS, BMSInfo, get_dir_bms_info
+from bms import MEDIA_FILE_EXTS, BMSInfo, get_dir_bms_info, normalize_ext
 from bms.encoding import BOFTT_ID_SPECIFIC_ENCODING_TABLE
 from fs import SIMILARITY_CONTENT_TRIGGER, bms_dir_similarity
 from fs.move import REPLACE_OPTION_UPDATE_PACK, move_elements_across_dir
-from fs.name import get_valid_fs_name
+from fs.name import extract_dir_number, get_valid_fs_name
 from options import Input, InputType, Option, is_root_dir
 
 
@@ -105,7 +105,10 @@ def _workdir_set_name_by_bms(work_dir: Path, id_encoding_table: dict[str, str] |
             print(f" - Folder has only a file: {bms_dir_elements[0]}")
             return False
         print(" - Moving out files...")
-        move_elements_across_dir(bms_dir_inner, work_dir)
+        move_failed = move_elements_across_dir(bms_dir_inner, work_dir)
+        if move_failed:
+            print(f" - Move out failed for {len(move_failed)} element(s), kept in source.")
+            return False
         info = get_dir_bms_info(work_dir, id_encoding_table)
 
     parent_dir = work_dir.parent
@@ -135,11 +138,14 @@ def _workdir_set_name_by_bms(work_dir: Path, id_encoding_table: dict[str, str] |
         return False
 
     print(" - Merge start!")
-    move_elements_across_dir(
+    move_failed = move_elements_across_dir(
         work_dir,
         new_dir_path,
         replace_options=REPLACE_OPTION_UPDATE_PACK,
     )
+    if move_failed:
+        print(f" - Merge failed for {len(move_failed)} element(s), kept in source.")
+        return False
     return True
 
 
@@ -178,24 +184,35 @@ def copy_numbered_workdir_names(root_dir_from: Path, root_dir_to: Path) -> None:
     现在有另一个文件夹B，它的子文件夹名都只有编号。
     将A中的子文件夹名，同步给B的对应的子文件夹。
     """
-    src_dir_names = [p.name for p in root_dir_from.iterdir() if p.is_dir()]
+    # 按编号精确匹配（不作用名称前缀）："12" 不匹配 "123. foo"。
+    # 同一编号命中多个源目录或目标已存在时跳过，不猜、不嵌套。
+    num_to_srcs: dict[str, list[str]] = {}
+    for src_name in sorted(p.name for p in root_dir_from.iterdir() if p.is_dir()):
+        src_num = extract_dir_number(src_name)
+        if src_num is not None:
+            num_to_srcs.setdefault(src_num, []).append(src_name)
     # List Dst Dir
     for dir_name in [p.name for p in root_dir_to.iterdir()]:
         dir_path = root_dir_to / dir_name
-        # Get Num
-        dir_num = dir_name.split(" ")[0].split(".")[0]
-        if not dir_num.isdigit():
+        dir_num = extract_dir_number(dir_name)
+        if dir_num is None:
             print(f"Skipping non-numbered folder: {dir_name}")
             continue
-        # Search src name
-        for src_name in src_dir_names:
-            if not src_name.startswith(dir_num):
-                continue
-            # Rename
-            target_dir_path = root_dir_to / src_name
-            print(f"Rename {dir_name} to {src_name}")
-            shutil.move(dir_path, target_dir_path)
-            break
+        src_names = num_to_srcs.get(dir_num)
+        if not src_names:
+            continue
+        if len(src_names) > 1:
+            print(f" !_! Number {dir_num} matches multiple source folders: {src_names}. Skipping.")
+            continue
+        target_dir_path = root_dir_to / src_names[0]
+        if dir_path == target_dir_path:
+            continue
+        if target_dir_path.is_dir():
+            print(f" !_! Target {target_dir_path} already exists. Skipping {dir_name}.")
+            continue
+        # Rename
+        print(f"Rename {dir_name} to {src_names[0]}")
+        shutil.move(dir_path, target_dir_path)
 
 
 def scan_folder_similar_folders(root_dir: Path, similarity_trigger: float = 0.7) -> None:
@@ -221,9 +238,17 @@ def undo_set_name(root_dir: Path) -> None:
         if not dir_path.is_dir():
             continue
 
-        # 查找第一个空格前的内容，移除 "[艺术家]" 部分
-        parts = dir_name.split(" ", 1)
-        new_dir_name = parts[0] if len(parts) > 0 else dir_name
+        # 只处理编号目录与追加过艺术家名的目录，避免把普通目录名
+        # 按空格截断改名
+        head = dir_name.split(" ", 1)[0]
+        stripped_head = head.rstrip(".")
+        if stripped_head.isdigit():
+            # 编号目录还原为裸编号（去掉尾点），便于再次追加命名
+            new_dir_name = stripped_head
+        elif dir_name.endswith("]"):
+            new_dir_name = head
+        else:
+            continue
 
         new_dir_path = root_dir / new_dir_name
         if dir_name == new_dir_name:
@@ -267,7 +292,7 @@ def remove_zero_sized_media_files(current_dir: Path, print_dir: bool = False) ->
                 continue
 
             # 检查是否为大小为0的媒体文件
-            if not element_name.endswith(MEDIA_FILE_EXTS):
+            if f".{normalize_ext(element_path.suffix)}" not in MEDIA_FILE_EXTS:
                 continue
             if element_path.stat().st_size > 0:
                 continue

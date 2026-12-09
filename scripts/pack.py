@@ -193,6 +193,8 @@ def pack_update_rawpack_to_hq(pack_dir: Path, root_dir: Path, sync_dir: Path) ->
     remove_unneed_media_files(root_dir=root_dir, rule=REMOVE_MEDIA_RULE_ORAJA)
     # Soft syncing
     print(f" > 5. Syncing dir files from {sync_dir} to {root_dir}")
+    # 先清 root_dir 的空壳目录（如 CacheDir），避免空目录被同步进差量目录
+    remove_empty_folder(parent_dir=root_dir)
     sync_folder(src_dir=root_dir, dst_dir=sync_dir, preset=SYNC_PRESET_FOR_APPEND)
     # Remove Empty folder
     print(f" > 6. Remove empty folder in {root_dir}")
@@ -207,7 +209,7 @@ OPTIONS = [
             Input(InputType.Path, "Pack Dir"),
             Input(InputType.Path, "Root Dir", allow_missing=True),
         ],
-        check_func=[check_flac_exec],
+        check_func=[check_flac_exec, _pack_setup_rawpack_to_hq_check],
     ),
     Option(
         func=pack_update_rawpack_to_hq,

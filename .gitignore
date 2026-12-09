@@ -11,7 +11,10 @@ __pycache__
 cache/*
 
 # Test
-test*
+/test*
+!tests/
+!tests/**
+tests/__pycache__/
 
 # Fs History
 fs/history.log

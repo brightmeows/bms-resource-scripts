@@ -22,6 +22,7 @@
 - `Option.inputs` 声明参数（类型 + 描述），`check_func` 接收与输入同序的位置参数并返回 `bool`；检查失败由框架打印原因并中止。
 - 路径输入统一走 `InputType.Path`：支持历史记录、`?` 查看全部、缺失校验，`allow_missing=True` 表示路径可不存在（后续创建）。
 - 外部命令检查按工具拆分（`check_flac_exec`、`check_oggenc_exec`、`check_ffmpeg_exec`），在 `check_func` 列表中先于路径检查执行。
+- 编号目录的匹配与生成统一走 `fs.name.extract_dir_number` 精确编号匹配；`undo_set_name` 只处理编号目录与追加过艺术家名的目录。
 - 交互提示与错误文案用简体中文；引号遵循 GB/T 15834-2011（pre-commit 钩子检查）。
 
 ## 坑

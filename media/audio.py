@@ -24,6 +24,13 @@ class AudioPreset:
     def __repr__(self) -> str:
         return self.__str__()
 
+    def get_output_file_path(self, input_file_path: Path) -> Path:
+        return input_file_path.parent / (input_file_path.stem + "." + self.output_format)
+
+    def get_audio_process_cmd(self, input_file_path: Path, output_file_path: Path) -> str:
+        arg = self.arg if self.arg is not None else ""
+        return f'{self.command} {arg} "{input_file_path}" -o "{output_file_path}"'
+
 
 AUDIO_PRESET_OGG_Q10 = AudioPreset("oggenc", "ogg", "-q10")
 
@@ -51,21 +58,10 @@ class _AudioProcess:
     stderr_file: IO[bytes] | None
     # True when the task was skipped because a valid target file already existed.
     target_existed: bool
+    # True when the input path equals the preset's output path: the file is
+    # already in the target format. Keep the origin file, spawn nothing.
+    same_as_target: bool = False
     error_message: str | None = None
-
-
-def _get_audio_precess_cmd(
-    file_path: Path,
-    output_file_path: Path,
-    preset: AudioPreset,
-) -> str:
-    # Execute
-    arg = preset.arg if preset.arg is not None else ""
-    if preset.command == "oggenc":
-        return f'oggenc {arg} "{file_path}" -o "{output_file_path}"'
-    if preset.command == "flac":
-        return f'flac {arg} "{file_path}" -o "{output_file_path}"'
-    return ""
 
 
 def _is_zero_sample_wav(file_path: Path) -> bool:
@@ -134,9 +130,6 @@ def transfer_audio_by_format_in_dir(
             return None
         return dir_path / file_name
 
-    def get_output_file_path(file_path: Path, preset: AudioPreset) -> Path:
-        return file_path.parent / (file_path.stem + "." + preset.output_format)
-
     def remove_origin_file(file_path: Path) -> None:
         if remove_origin_file_when_success and file_path.is_file():
             try:
@@ -146,7 +139,11 @@ def transfer_audio_by_format_in_dir(
 
     def spawn_parse_audio_process(file_path: Path, preset_index: int, preset: AudioPreset) -> _AudioProcess:
         # New cmd
-        output_file_path = get_output_file_path(file_path, preset)
+        output_file_path = preset.get_output_file_path(file_path)
+        if file_path == output_file_path:
+            # 输入即输出：文件已是该预设的目标格式。先于"删除已有目标"
+            # 判断，避免删掉输入自身后转换必然失败、源文件丢失。
+            return _AudioProcess(file_path, preset_index, None, None, False, True)
         # Target File exists?
         if output_file_path.is_file():
             if output_file_path.stat().st_size > 0 and not remove_existing_target_file:
@@ -155,13 +152,7 @@ def transfer_audio_by_format_in_dir(
             print(f" - Remove existing file: {output_file_path}")
             output_file_path.unlink()
         # Run cmd
-        cmd = _get_audio_precess_cmd(
-            file_path,
-            output_file_path,
-            preset,
-        )
-        if len(cmd) == 0:
-            return _AudioProcess(file_path, preset_index, None, None, False)
+        cmd = preset.get_audio_process_cmd(file_path, output_file_path)
         # stderr must go to a real file: with a pipe, a chatty encoder blocks
         # forever once the 64KB pipe buffer fills up, because nothing drains
         # it while we only poll the process.
@@ -221,7 +212,9 @@ def transfer_audio_by_format_in_dir(
                 # No process: either skipped because a valid target file
                 # already existed (same as a success), or no command for
                 # this preset (same as a failure).
-                if task.target_existed:
+                if task.same_as_target:
+                    pass
+                elif task.target_existed:
                     remove_origin_file(task.file_path)
                 else:
                     switch_next = True
@@ -232,12 +225,14 @@ def transfer_audio_by_format_in_dir(
                     # Running
                     new_processes.append(task)
                 else:
-                    output_file_path = get_output_file_path(task.file_path, presets[task.preset_index])
+                    output_file_path = presets[task.preset_index].get_output_file_path(task.file_path)
                     output_verified = (
                         process_returncode == 0 and output_file_path.is_file() and output_file_path.stat().st_size > 0
                     )
                     if output_verified:
                         # Verified Success
+                        if task.stderr_file is not None:
+                            task.stderr_file.close()
                         remove_origin_file(task.file_path)
                     else:
                         # Failed (or output missing/empty): keep the origin file.

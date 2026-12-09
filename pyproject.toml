@@ -63,7 +63,7 @@ ignore = [
 # 豁免逐目录登记：结构性复杂度（长流程解压/同步/转换与交互菜单）
 # 拆分风险大于收益，保持函数为完整流程。新增豁免必须在本表登记。
 [tool.ruff.lint.per-file-ignores]
-"fs/move.py" = ["PLR0911", "PLR0915"]
+"fs/move.py" = ["PLR0911", "PLR0912", "PLR0915"]
 "fs/rawpack.py" = ["PLR0912", "PLR0915"]
 "fs/sync.py" = ["PLR0912", "PLR0913", "PLR0915", "PLR0917"]
 "media/audio.py" = ["PLR0912", "PLR0915"]
@@ -74,9 +74,10 @@ ignore = [
 "options/bms_folder_bigpack.py" = ["PLR0912"]
 "options/rawpack.py" = ["PLR0912"]
 "bms/parse.py" = ["ANN401"]
+"tests/*" = ["PLR2004", "SLF001"]  # 断言期望值即字面量；测试需要摸模块内部成员
 
 [tool.ruff.lint.isort]
-known-first-party = ["bms", "media", "options", "scripts"]
+known-first-party = ["bms", "fs", "media", "options", "scripts"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -92,4 +93,8 @@ python-version = "3.12"
 dev = [
     "ruff>=0.17.0",
     "ty>=0.0.86",
+    "pytest>=8.3",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

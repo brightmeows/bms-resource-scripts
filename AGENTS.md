@@ -57,7 +57,4 @@ uv run ty check             # 类型检查
 
 ## 诊断注意
 
-- 外部可执行文件（`flac`、`oggenc`、`ffmpeg`）由 `options` 的 `check_*_exec` 在菜单启动时检查，缺失时对应选项不可选；直接调用底层函数不会做该检查。
-- `flac` 命令行编码器不支持 32 位浮点 WAV（format type 3）：转换失败、原文件保留，是否接受由调用方决定（大包生成器按警告处理）。
-- 解压按后缀分发（`.zip`/`.7z`/`.rar`，其余按裸文件搬运）；带嵌套压缩包的整包（如 Dropbox 文件夹下载）需要调用方自行再解一层。
-- 大包相关流水线会改写目标目录：处理成功的原始包被移入 `BOFTTPacks/`，失败保留原地。对实验性操作先用副本验证。
+本节已并入各包 `AGENTS.md` 的约定与坑：媒体转换坑见 [media](media/AGENTS.md)，解压与移动语义见 [fs](fs/AGENTS.md)，大包流水线行为见 [scripts](scripts/AGENTS.md)，入口检查见 [options](options/AGENTS.md)。

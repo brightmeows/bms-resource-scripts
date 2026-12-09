@@ -1,6 +1,6 @@
 # [通用BMS大包生成脚本](https://gitee.com/MiyakoMeow/boftt-pack-generator-scripts)
 
-脚本地址：Gitee上搜MiyakoMeow/bms-resource-scripts
+脚本地址：[GitHub - brightmeows/bms-resource-scripts](https://github.com/brightmeows/bms-resource-scripts)
 
 ## HQ版和LQ版怎么选？
 
@@ -92,7 +92,7 @@
 
 - [Python](https://python.org)
 
-> 版本至少为3.10。
+> 版本至少为3.12。
 
 - [ffmpeg](https://ffmpeg.org)
 
@@ -112,8 +112,10 @@
 ### 所需Python库
 
 ```commandline
-pip install py7zr rarfile
+uv sync
 ```
+
+依赖：py7zr、rarfile、openpyxl（uv sync 自动安装）。
 
 ### 第一次打包
 
@@ -122,13 +124,13 @@ pip install py7zr rarfile
 - 不知道在哪？那就先记住你下载的文件所在的目录，在步骤2和步骤3中填入就好。
 - 建议不要将下载的BMS压缩包/媒体文件和其它文件放在同一目录下，以免在步骤2中误识别造成困扰。
 
-1. 运行`rawpack_set_num`，填入步骤1中目录，手动给每个文件的文件名前打上编号。
+1. 运行菜单“BMS原文件：赋予编号”（`set_file_num`），填入步骤1中目录，手动给每个文件的文件名前打上编号。
 
 > - 直接回车刷新文件列表
 > - 输入一个数字A：给文件列表中的第一个文件打上编号A
 > - 输入两个数字A、B：给文件列表中，下标为A的文件，即第（A+1）个文件，打上编号B
 
-1. 运行`pack_setup_rawpack_to_hq`。
+1. 运行菜单“大包生成脚本：原包 -> HQ版大包”（`pack_setup_rawpack_to_hq`）。
 
 - 先填入步骤1中目录。
 - 后填入解压目标文件夹（要求该文件夹不存在，后续程序会创建该文件夹）。
@@ -137,7 +139,7 @@ pip install py7zr rarfile
 
 ```commandline
 python main.py
-（选择pack_setup_raw_to_hq)
+（选择“大包生成脚本：原包 -> HQ版大包”）
 D:\BMSPacks
 E:\BMSCharts\BOFTT
 y
@@ -145,7 +147,7 @@ y
 
 > - 此脚本会将打上编号后的文件解压或移动至目标路径，然后直接按步骤生成HQ版本BMS目录。
 
-1. 运行`pack_hq_to_lq.py`，填入步骤3填入的解压目标路径。用于制作LQ版本大包。
+1. 运行菜单“BMS大包脚本：HQ版大包 -> LQ版大包”（`pack_hq_to_lq`），填入步骤3填入的解压目标路径。用于制作LQ版本大包。
 
 > - 该脚本会把路径下的mp4文件转换成mpeg文件，flac文件转换成ogg文件。
 > - 已知问题：Windows下，将音频转换成ogg文件时概率卡住，此时建议使用命令行（oggenc命令）手动转换。
@@ -156,7 +158,7 @@ y
 
 2. 运行`rawpack_set_num.py`，使用方法同第一次打包。
 
-3. 运行`pack_update_rawpack_to_hq.py`。
+3. 运行菜单“大包更新脚本：原包 -> HQ版大包”（`pack_update_rawpack_to_hq`）。
 
 - 先填入步骤1中目录。
 - 再填入差分包文件的存放文件夹（要求该文件夹不存在，后续程序会创建该文件夹）。
@@ -166,7 +168,7 @@ y
 
 ```commandline
 python main.py
-（选择pack_update_raw_to_hq)
+（选择“大包更新脚本：原包 -> HQ版大包”）
 D:\BMSPacks
 E:\BMSCharts\BOFTTCache
 E:\BMSCharts\BOFTT
@@ -176,4 +178,4 @@ y
 > - 此脚本会将打上编号后的文件解压或移动至目标路径，然后直接按步骤生成HQ版本BMS目录。
 > - 执行完该步后，HQ版本的更新差分包就可以制作了。
 
-1. 运行`pack_hq_to_lq.py`，填入步骤3填入的解压目标路径。用于制作LQ版本更新差分包。注意点同第一次打包。
+1. 运行菜单“BMS大包脚本：HQ版大包 -> LQ版大包”（`pack_hq_to_lq`），填入步骤3填入的解压目标路径。用于制作LQ版本更新差分包。注意点同第一次打包。

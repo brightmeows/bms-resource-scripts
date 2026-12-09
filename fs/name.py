@@ -2,10 +2,7 @@ from bms.parse import BMSInfo
 
 
 def get_valid_fs_name(ori_name: str) -> str:
-    """
-    Signs:
-    ：＼／＊？＂＜＞｜
-    """
+    """文件名非法字符换全角，另含叹号：：＼／＊？！＂＜＞｜。"""
     return (
         ori_name.replace(":", "：")
         .replace("\\", "＼")
@@ -18,6 +15,12 @@ def get_valid_fs_name(ori_name: str) -> str:
         .replace(">", "＞")
         .replace("|", "｜")
     )
+
+
+def extract_dir_number(name: str) -> str | None:
+    """取目录名首段的纯数字编号："123. title"、"123 title"、"123" 均得 "123"。"""
+    head = name.split(" ", 1)[0].split(".", 1)[0]
+    return head if head.isdigit() else None
 
 
 def get_work_folder_name(work_id: str, info: BMSInfo) -> str:

@@ -1,6 +1,7 @@
 import shutil
 from pathlib import Path
 
+from bms import MEDIA_FILE_EXTS
 from fs.move import is_dir_having_file
 
 # bms_dir_similarity 的默认判定阈值（媒体文件名交集率）
@@ -25,26 +26,12 @@ def bms_dir_similarity(dir_path_a: Path, dir_path_b: Path) -> float:
 
     任一侧没有文件、媒体文件或非媒体文件时返回 0.0。
     """
-    # 相似度
-    media_ext_list = (
-        ".ogg",
-        ".wav",
-        ".flac",
-        ".mp4",
-        ".wmv",
-        ".avi",
-        ".mpg",
-        ".mpeg",
-        ".bmp",
-        ".jpg",
-        ".png",
-    )
 
     def fetch_dir_elements(dir_path: Path) -> tuple[list[str], list[str], list[str]]:
         file_paths: list[Path] = list(dir_path.iterdir())
-        media_list: list[str] = [p.stem for p in file_paths if p.is_file() and p.suffix.lower() in media_ext_list]
+        media_list: list[str] = [p.stem for p in file_paths if p.is_file() and p.suffix.lower() in MEDIA_FILE_EXTS]
         non_media_list: list[str] = [
-            p.name for p in file_paths if p.is_file() and p.suffix.lower() not in media_ext_list
+            p.name for p in file_paths if p.is_file() and p.suffix.lower() not in MEDIA_FILE_EXTS
         ]
         return ([p.name for p in file_paths], media_list, non_media_list)
 
