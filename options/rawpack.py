@@ -4,7 +4,7 @@ from pathlib import Path
 
 from bms import normalize_ext
 from fs.move import is_dir_having_file, move_elements_across_dir
-from fs.name import extract_dir_number
+from fs.name import extract_dir_number, get_valid_fs_name
 from fs.rawpack import (
     get_num_set_file_names,
     move_out_files_in_folder_in_cache_dir,
@@ -73,7 +73,7 @@ def unzip_numeric_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Path,
         move_failed = move_elements_across_dir(cache_dir_path, target_dir_path)
         if move_failed:
             print(f" - Move failed for {len(move_failed)} element(s), kept in cache: {move_failed}")
-        with contextlib.suppress(FileNotFoundError):
+        with contextlib.suppress(OSError):
             cache_dir_path.rmdir()
 
         # Move File to Another dir
@@ -109,6 +109,8 @@ def unzip_with_name_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Pat
         # 获取文件名（不含扩展名），并移除末尾的所有点号
         file_name_without_ext = file_path.stem
         file_name_without_ext = file_name_without_ext.rstrip(".")
+        # 目录名合法化，避免包名含 Windows 非法字符时 mkdir 失败
+        file_name_without_ext = get_valid_fs_name(file_name_without_ext)
 
         # Prepare an empty cache dir
         cache_dir_path = cache_dir / file_name_without_ext
@@ -134,7 +136,7 @@ def unzip_with_name_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Pat
         move_failed = move_elements_across_dir(cache_dir_path, target_dir_path)
         if move_failed:
             print(f" - Move failed for {len(move_failed)} element(s), kept in cache: {move_failed}")
-        with contextlib.suppress(FileNotFoundError):
+        with contextlib.suppress(OSError):
             cache_dir_path.rmdir()
 
         # Move File to Another dir
