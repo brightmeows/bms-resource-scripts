@@ -72,7 +72,9 @@ def unzip_numeric_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Path,
 
         # Move cache to bms dir
         print(f" > Moving files in {cache_dir_path} to {target_dir_path}")
-        move_elements_across_dir(cache_dir_path, target_dir_path)
+        move_failed = move_elements_across_dir(cache_dir_path, target_dir_path)
+        if move_failed:
+            print(f" - Move failed for {len(move_failed)} element(s), kept in cache: {move_failed}")
         with contextlib.suppress(FileNotFoundError):
             cache_dir_path.rmdir()
 
@@ -131,7 +133,9 @@ def unzip_with_name_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Pat
 
         # Move cache to bms dir
         print(f" > Moving files in {cache_dir_path} to {target_dir_path}")
-        move_elements_across_dir(cache_dir_path, target_dir_path)
+        move_failed = move_elements_across_dir(cache_dir_path, target_dir_path)
+        if move_failed:
+            print(f" - Move failed for {len(move_failed)} element(s), kept in cache: {move_failed}")
         with contextlib.suppress(FileNotFoundError):
             cache_dir_path.rmdir()
 

@@ -83,7 +83,13 @@ def undo_split_pack(root_dir: Path) -> None:
         return
 
     for from_dir, to_dir in pairs:
-        move_elements_across_dir(from_dir, to_dir)
+        move_failed = move_elements_across_dir(
+            from_dir,
+            to_dir,
+            replace_options=REPLACE_OPTION_UPDATE_PACK,
+        )
+        if move_failed:
+            print(f" - Move failed for {len(move_failed)} element(s) from {from_dir}, kept in source.")
 
 
 def merge_split_folders(root_dir: Path) -> None:
@@ -165,22 +171,26 @@ def move_works_in_pack(root_dir_from: Path, root_dir_to: Path) -> None:
         print(f"Moving: {bms_dir_name}")
 
         dst_bms_dir = root_dir_to / bms_dir_name
-        move_elements_across_dir(
+        move_failed = move_elements_across_dir(
             bms_dir,
             dst_bms_dir,
             replace_options=REPLACE_OPTION_UPDATE_PACK,
         )
+        if move_failed:
+            print(f" - Move failed for {len(move_failed)} element(s) in {bms_dir}, kept in source.")
         move_count += 1
     if move_count > 0:
         print(f"Move {move_count} songs.")
         return
 
     # Deal with song dir
-    move_elements_across_dir(
+    move_failed = move_elements_across_dir(
         root_dir_from,
         root_dir_to,
         replace_options=REPLACE_OPTION_UPDATE_PACK,
     )
+    if move_failed:
+        print(f" - Move failed for {len(move_failed)} element(s), kept in source.")
 
 
 def _workdir_remove_unneed_media_files(work_dir: Path, rule: list[tuple[list[str], list[str]]]) -> None:
@@ -296,11 +306,13 @@ def move_out_works(target_root_dir: Path) -> None:
             work_dir_path = root_dir_path / work_dir_name
             target_work_dir_path = target_root_dir / work_dir_name
             # Deal with song dir
-            move_elements_across_dir(
+            move_failed = move_elements_across_dir(
                 work_dir_path,
                 target_work_dir_path,
                 replace_options=REPLACE_OPTION_UPDATE_PACK,
             )
+            if move_failed:
+                print(f" - Move failed for {len(move_failed)} element(s) in {work_dir_path}, kept in source.")
         if not is_dir_having_file(root_dir_path):
             root_dir_path.rmdir()
 
@@ -422,11 +434,13 @@ def move_works_with_same_name(root_dir_from: Path, root_dir_to: Path) -> None:
 
     for from_path, to_path, _, _ in pairs:
         print(f"合并: '{from_path}' -> '{to_path}'")
-        move_elements_across_dir(
+        move_failed = move_elements_across_dir(
             from_path,
             to_path,
             replace_options=REPLACE_OPTION_UPDATE_PACK,
         )
+        if move_failed:
+            print(f" - 合并失败 {len(move_failed)} 个元素，保留在源目录: {move_failed}")
 
 
 def move_works_with_same_name_to_siblings(root_dir_from: Path) -> None:
@@ -461,11 +475,13 @@ def move_works_with_same_name_to_siblings(root_dir_from: Path) -> None:
 
     for from_path, to_path, _, _ in pairs:
         print(f"合并: '{from_path}' -> '{to_path}'")
-        move_elements_across_dir(
+        move_failed = move_elements_across_dir(
             from_path,
             to_path,
             replace_options=REPLACE_OPTION_UPDATE_PACK,
         )
+        if move_failed:
+            print(f" - 合并失败 {len(move_failed)} 个元素，保留在源目录: {move_failed}")
 
 
 OPTIONS: list[Option] = [

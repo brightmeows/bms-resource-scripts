@@ -105,7 +105,10 @@ def _workdir_set_name_by_bms(work_dir: Path, id_encoding_table: dict[str, str] |
             print(f" - Folder has only a file: {bms_dir_elements[0]}")
             return False
         print(" - Moving out files...")
-        move_elements_across_dir(bms_dir_inner, work_dir)
+        move_failed = move_elements_across_dir(bms_dir_inner, work_dir)
+        if move_failed:
+            print(f" - Move out failed for {len(move_failed)} element(s), kept in source.")
+            return False
         info = get_dir_bms_info(work_dir, id_encoding_table)
 
     parent_dir = work_dir.parent
@@ -135,11 +138,14 @@ def _workdir_set_name_by_bms(work_dir: Path, id_encoding_table: dict[str, str] |
         return False
 
     print(" - Merge start!")
-    move_elements_across_dir(
+    move_failed = move_elements_across_dir(
         work_dir,
         new_dir_path,
         replace_options=REPLACE_OPTION_UPDATE_PACK,
     )
+    if move_failed:
+        print(f" - Merge failed for {len(move_failed)} element(s), kept in source.")
+        return False
     return True
 
 

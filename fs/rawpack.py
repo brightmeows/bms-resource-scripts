@@ -213,11 +213,21 @@ def move_out_files_in_folder_in_cache_dir(cache_dir_path: Path) -> bool:
             if inner_inner_dir_path.is_dir():
                 print(f" - Renaming inner inner dir name: {inner_inner_dir_path}")
                 new_path = inner_inner_dir_path.with_name(inner_inner_dir_path.name + "-rep")
+                suffix = 2
+                while new_path.is_dir():
+                    new_path = inner_inner_dir_path.with_name(f"{inner_inner_dir_path.name}-rep{suffix}")
+                    suffix += 1
                 shutil.move(inner_inner_dir_path, new_path)
             # Move
             print(f" - Moving inner files in {inner_dir_path} to {cache_dir_path}")
-            move_elements_across_dir(inner_dir_path, cache_dir_path)
-            with contextlib.suppress(FileNotFoundError):
+            move_failed = move_elements_across_dir(inner_dir_path, cache_dir_path)
+            if move_failed:
+                print(
+                    f" !_! {cache_dir_path}: moving out failed"
+                    f" for {len(move_failed)} element(s), please do it manually."
+                )
+                break
+            with contextlib.suppress(OSError):
                 inner_dir_path.rmdir()
 
     if error:
