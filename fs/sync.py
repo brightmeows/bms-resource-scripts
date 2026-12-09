@@ -204,15 +204,15 @@ def sync_folder(
             # Replace: Check
             dst_file_exists = dst_path.is_file()
             is_same_file = dst_file_exists
-            if preset.check_file_size and is_same_file and dst_file_exists:
+            if preset.check_file_size and is_same_file:
                 src_size = src_path.stat().st_size
                 dst_size = dst_path.stat().st_size
                 is_same_file = is_same_file and src_size == dst_size
-            if preset.check_file_mtime and is_same_file and dst_file_exists:
+            if preset.check_file_mtime and is_same_file:
                 src_mtime = src_path.stat().st_mtime
                 dst_mtime = dst_path.stat().st_mtime
                 is_same_file = is_same_file and src_mtime == dst_mtime
-            if preset.check_file_sha512 and is_same_file and dst_file_exists:
+            if preset.check_file_sha512 and is_same_file:
                 src_value = get_file_sha512(src_path)
                 dst_value = get_file_sha512(dst_path)
                 is_same_file = is_same_file and src_value == dst_value
@@ -233,7 +233,7 @@ def sync_folder(
                         # Set atime/mtime
                         os.utime(dst_path, (src_mtime, src_mtime))
             # Remove same ori files
-            if preset.remove_src_same_files and dst_file_exists and is_same_file and src_path.is_file():
+            if preset.remove_src_same_files and is_same_file:
                 _src_remove_files.append(src_element)
                 src_path.unlink()
 

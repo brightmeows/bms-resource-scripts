@@ -26,6 +26,14 @@ def callable_name(func: Callable[..., object]) -> str:
     return getattr(func, "__name__", type(func).__name__)
 
 
+def _print_confirm_summary(inputs: list[Input], args: list[Any]) -> None:
+    if len(inputs) > 0:
+        print("确认以下输入：")
+        for i, input_arg in enumerate(inputs):
+            val = args[i] if i < len(args) else None
+            print(f" - 参数{i + 1}: {input_arg.description} = {val}")
+
+
 def _path_mark(path: Path) -> str:
     """历史条目的实时状态标记：只在展示时计算，不写回历史文件。"""
     if path.is_dir():
@@ -189,11 +197,7 @@ class Option:
         # Check
         if self.check_func is not None:
             checks: list[Callable[..., bool]] = (
-                self.check_func
-                if isinstance(self.check_func, list)
-                else [self.check_func]
-                if self.check_func is not None
-                else []
+                self.check_func if isinstance(self.check_func, list) else [self.check_func]
             )
             for idx, check in enumerate(checks, start=1):
                 try:
@@ -210,22 +214,14 @@ class Option:
                 pass
             case ConfirmType.DefaultYes:
                 # 在确认前打印当前输入及其描述
-                if len(self.inputs) > 0:
-                    print("确认以下输入：")
-                    for i, input_arg in enumerate(self.inputs):
-                        val = args[i] if i < len(args) else None
-                        print(f" - 参数{i + 1}: {input_arg.description} = {val}")
+                _print_confirm_summary(self.inputs, args)
                 confirm = input("确认？ [Y/n]:")
                 go_pass = len(confirm) == 0 or confirm.lower().startswith("y")
                 if not go_pass:
                     return
             case ConfirmType.DefaultNo:
                 # 在确认前打印当前输入及其描述
-                if len(self.inputs) > 0:
-                    print("确认以下输入：")
-                    for i, input_arg in enumerate(self.inputs):
-                        val = args[i] if i < len(args) else None
-                        print(f" - 参数{i + 1}: {input_arg.description} = {val}")
+                _print_confirm_summary(self.inputs, args)
                 confirm = input("确认？ [y/N]:")
                 go_pass = confirm.lower().startswith("y")
                 if not go_pass:
