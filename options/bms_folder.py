@@ -238,9 +238,17 @@ def undo_set_name(root_dir: Path) -> None:
         if not dir_path.is_dir():
             continue
 
-        # 查找第一个空格前的内容，移除 "[艺术家]" 部分
-        parts = dir_name.split(" ", 1)
-        new_dir_name = parts[0] if len(parts) > 0 else dir_name
+        # 只处理编号目录与追加过艺术家名的目录，避免把普通目录名
+        # 按空格截断改名
+        head = dir_name.split(" ", 1)[0]
+        stripped_head = head.rstrip(".")
+        if stripped_head.isdigit():
+            # 编号目录还原为裸编号（去掉尾点），便于再次追加命名
+            new_dir_name = stripped_head
+        elif dir_name.endswith("]"):
+            new_dir_name = head
+        else:
+            continue
 
         new_dir_path = root_dir / new_dir_name
         if dir_name == new_dir_name:
