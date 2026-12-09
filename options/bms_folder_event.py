@@ -3,32 +3,28 @@ from pathlib import Path
 import openpyxl
 
 from bms import get_dir_bms_info
+from fs.name import extract_dir_number
 from options import Input, InputType, Option, is_root_dir
 
 
 def check_num_folder(bms_dir: Path, max_count: int) -> None:
+    # 已命名目录（"123. title [artist]"）同样计入编号，避免对整理过的
+    # 活动目录整批误报
+    existing_numbers = {extract_dir_number(p.name) for p in bms_dir.iterdir() if p.is_dir()}
+    existing_numbers.discard(None)
     for no in range(1, max_count + 1):
-        folder_path = bms_dir / str(no)
-        if not folder_path.is_dir():
-            print(f"{folder_path} is not exist!")
+        if str(no) not in existing_numbers:
+            print(f"{bms_dir / str(no)} is not exist!")
 
 
 def create_num_folders(root_dir: Path, folder_count: int) -> None:
-    existing_elements = [p.name for p in root_dir.iterdir() if p.is_dir()]
+    existing_numbers = {extract_dir_number(p.name) for p in root_dir.iterdir() if p.is_dir()}
+    existing_numbers.discard(None)
 
     for work_number in range(1, folder_count + 1):
-        new_dir_name = f"{work_number}"
-        work_number_exists = False
-        for element_name in existing_elements:
-            # 精确匹配或检查分隔符，避免 "1" 匹配到 "10"
-            if element_name == new_dir_name or element_name.startswith((f"{new_dir_name}.", f"{new_dir_name} ")):
-                work_number_exists = True
-                break
-
-        if work_number_exists:
+        if str(work_number) in existing_numbers:
             continue
-
-        new_dir_path = root_dir / new_dir_name
+        new_dir_path = root_dir / str(work_number)
         if not new_dir_path.is_dir():
             new_dir_path.mkdir()
 
@@ -52,9 +48,9 @@ def generate_work_info_table(root_dir: Path) -> None:
         if info is None:
             continue
         # 获得目录编号
-        id_str = dir_name.split(".")[0]
+        id_str = extract_dir_number(dir_name)
         # 验证编号是否为纯数字
-        if not id_str.isdigit():
+        if id_str is None:
             print(f"Warning: Skipping dir {dir_name} - invalid id format: {id_str}")
             continue
         row = int(id_str)
@@ -76,7 +72,7 @@ OPTIONS: list[Option] = [
         name="BMS活动目录：检查各个的编号对应的文件夹是否存在",
         inputs=[
             Input(InputType.Path, "Root Dir:"),
-            Input(InputType.Int, "Create Number:"),
+            Input(InputType.Int, "Max Number:"),
         ],
         check_func=is_root_dir,
     ),

@@ -3,6 +3,7 @@ import shutil
 from pathlib import Path
 
 from fs.move import is_dir_having_file, move_elements_across_dir
+from fs.name import extract_dir_number
 from fs.rawpack import (
     get_num_set_file_names,
     move_out_files_in_folder_in_cache_dir,
@@ -57,12 +58,8 @@ def unzip_numeric_to_bms_folder(pack_dir: Path, cache_dir: Path, root_dir: Path,
             dir_path = root_dir / dir_name
             if not dir_path.is_dir():
                 continue
-            # 确保精确匹配：id_str 后面必须是分隔符或字符串结束
-            # 避免将 "1" 匹配到 "10"、"11" 等
-            if not dir_name.startswith(id_str):
-                continue
-            remaining = dir_name[len(id_str) :]
-            if not (len(remaining) == 0 or remaining[0] in ". "):
+            # 精确匹配编号，避免将 "1" 匹配到 "10"、"11" 等
+            if extract_dir_number(dir_name) != id_str:
                 continue
             target_dir_path = dir_path
 

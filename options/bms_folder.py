@@ -6,7 +6,7 @@ from bms import MEDIA_FILE_EXTS, BMSInfo, get_dir_bms_info
 from bms.encoding import BOFTT_ID_SPECIFIC_ENCODING_TABLE
 from fs import SIMILARITY_CONTENT_TRIGGER, bms_dir_similarity
 from fs.move import REPLACE_OPTION_UPDATE_PACK, move_elements_across_dir
-from fs.name import get_valid_fs_name
+from fs.name import extract_dir_number, get_valid_fs_name
 from options import Input, InputType, Option, is_root_dir
 
 
@@ -184,24 +184,35 @@ def copy_numbered_workdir_names(root_dir_from: Path, root_dir_to: Path) -> None:
     现在有另一个文件夹B，它的子文件夹名都只有编号。
     将A中的子文件夹名，同步给B的对应的子文件夹。
     """
-    src_dir_names = [p.name for p in root_dir_from.iterdir() if p.is_dir()]
+    # 按编号精确匹配（不作用名称前缀）："12" 不匹配 "123. foo"。
+    # 同一编号命中多个源目录或目标已存在时跳过，不猜、不嵌套。
+    num_to_srcs: dict[str, list[str]] = {}
+    for src_name in sorted(p.name for p in root_dir_from.iterdir() if p.is_dir()):
+        src_num = extract_dir_number(src_name)
+        if src_num is not None:
+            num_to_srcs.setdefault(src_num, []).append(src_name)
     # List Dst Dir
     for dir_name in [p.name for p in root_dir_to.iterdir()]:
         dir_path = root_dir_to / dir_name
-        # Get Num
-        dir_num = dir_name.split(" ")[0].split(".")[0]
-        if not dir_num.isdigit():
+        dir_num = extract_dir_number(dir_name)
+        if dir_num is None:
             print(f"Skipping non-numbered folder: {dir_name}")
             continue
-        # Search src name
-        for src_name in src_dir_names:
-            if not src_name.startswith(dir_num):
-                continue
-            # Rename
-            target_dir_path = root_dir_to / src_name
-            print(f"Rename {dir_name} to {src_name}")
-            shutil.move(dir_path, target_dir_path)
-            break
+        src_names = num_to_srcs.get(dir_num)
+        if not src_names:
+            continue
+        if len(src_names) > 1:
+            print(f" !_! Number {dir_num} matches multiple source folders: {src_names}. Skipping.")
+            continue
+        target_dir_path = root_dir_to / src_names[0]
+        if dir_path == target_dir_path:
+            continue
+        if target_dir_path.is_dir():
+            print(f" !_! Target {target_dir_path} already exists. Skipping {dir_name}.")
+            continue
+        # Rename
+        print(f"Rename {dir_name} to {src_names[0]}")
+        shutil.move(dir_path, target_dir_path)
 
 
 def scan_folder_similar_folders(root_dir: Path, similarity_trigger: float = 0.7) -> None:
