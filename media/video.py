@@ -277,6 +277,7 @@ def bms_folder_transfer_video(
     remove_origin_file: bool = True,
     remove_existing_target_file: bool = True,
     use_prefered: bool = False,
+    stop_on_error: bool = True,
 ) -> None:
     if presets is None:
         presets = []
@@ -305,4 +306,6 @@ def bms_folder_transfer_video(
         )
         if not is_success:
             print("Error occured!")
+            if not stop_on_error:
+                continue
             break
