@@ -36,16 +36,18 @@ def test_failed_move_preserves_source(tmp_path: Path) -> None:
     ori = tmp_path / "ori"
     dst = tmp_path / "dst"
     dst.mkdir()
-    locked = _make_file(ori / "locked.txt", "locked")
+    blocked = _make_file(ori / "blocked.txt", "blocked")
     _make_file(ori / "free.txt", "free")
-    with locked.open("r") as handle:
-        failed = move_elements_across_dir(ori, dst)
-        assert handle is not None
+    # 目标同名目录制造移动失败：POSIX 不阻止移动已打开的文件，
+    # 文件锁机制在 Linux 上不可用
+    (dst / "blocked.txt").mkdir()
+
+    failed = move_elements_across_dir(ori, dst)
 
     # 失败项上报，源文件保留，普通文件照常移动，源目录不删除
-    assert failed == [locked]
-    assert locked.exists()
-    assert not (dst / "locked.txt").exists()
+    assert failed == [blocked]
+    assert blocked.exists()
+    assert (dst / "blocked.txt").is_dir()
     assert (dst / "free.txt").read_text(encoding="utf-8") == "free"
     assert ori.is_dir()
 

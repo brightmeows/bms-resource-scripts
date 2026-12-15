@@ -130,11 +130,13 @@ def move_works_in_pack(root_dir_from: Path, root_dir_to: Path) -> None:
 def _workdir_remove_unneed_media_files(work_dir: Path, rule: list[tuple[list[str], list[str]]]) -> None:
     remove_pairs: list[tuple[Path, Path]] = []
     removed_files: set[Path] = set()
-    for file_name in [p.name for p in work_dir.iterdir()]:
-        check_file_path = work_dir / file_name
-        if not check_file_path.is_file():
-            continue
-
+    files = [p for p in work_dir.iterdir() if p.is_file()]
+    # 按 stem 与规范化扩展名索引真实文件：with_suffix 拼出的小写名
+    # 在大小写敏感文件系统上探测不到大写扩展名的目标
+    files_by_stem_ext: dict[tuple[str, str], Path] = {}
+    for p in files:
+        files_by_stem_ext[(p.stem, normalize_ext(p.suffix))] = p
+    for check_file_path in files:
         file_ext = normalize_ext(check_file_path.suffix)
         for upper_exts, lower_exts in rule:
             if file_ext not in upper_exts:
@@ -145,9 +147,9 @@ def _workdir_remove_unneed_media_files(work_dir: Path, rule: list[tuple[list[str
                 continue
             # File is in upper_exts, search for file in lower_exts.
             for lower_ext in lower_exts:
-                replacing_file_path = check_file_path.with_suffix(f".{lower_ext}")
+                replacing_file_path = files_by_stem_ext.get((check_file_path.stem, lower_ext))
                 # File not exist?
-                if not replacing_file_path.is_file():
+                if replacing_file_path is None:
                     continue
                 if replacing_file_path in removed_files:
                     continue
