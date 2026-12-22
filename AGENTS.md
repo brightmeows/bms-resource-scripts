@@ -15,16 +15,16 @@ BMS 资源整理工具集：交互式菜单脚本与可复用模块，负责 BMS
 | `media/` | 音频与视频转换预设、批量转换与失败保留语义 |
 | `options/` | 交互菜单的选项注册、输入类型与路径检查函数 |
 | `scripts/` | 大包流水线入口（原包到 HQ/LQ、更新差分包） |
-| `tools/` | 仓库自带检查脚本，pre-commit 与 CI 共用 |
+| `tools/` | 仓库自带检查脚本，prek 与 CI 共用 |
 | `wasted/` | 遗留脚本，不参与打包，仅供考古 |
 
 ## 命令
 
-### 提交前自动执行（pre-commit hooks）
+### 提交前自动执行（prek hooks）
 
 ```bash
-pre-commit install   # 同时安装 pre-commit 与 commit-msg 钩子
-pre-commit run --all-files
+prek install   # 同时安装 prek 与 commit-msg 钩子
+prek run --all-files
 ```
 
 | Hook | 作用 | 失败意味着 |
