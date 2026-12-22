@@ -124,7 +124,7 @@ bms-resource-scripts/
 │   └── name.py            # 文件名合法化与编号提取
 ├── options/               # 交互菜单选项与检查
 ├── scripts/               # 大包流水线入口（pack.py）
-├── tools/                 # 仓库自带检查脚本（pre-commit 与 CI 共用）
+├── tools/                 # 仓库自带检查脚本（prek 与 CI 共用）
 ├── wasted/                # 遗留脚本，不参与打包
 └── pyproject.toml         # 项目配置
 ```
@@ -175,8 +175,8 @@ bms-resource-scripts/
 仓库约定、命令与钩子说明见 [AGENTS.md](AGENTS.md)。提交前安装钩子：
 
 ```bash
-pre-commit install
-pre-commit run --all-files
+prek install
+prek run --all-files
 ```
 
 交互式菜单用 `uv run main.py`；`uv run ruff check --fix .` 与 `uv run ty check` 分别做 lint 修复与类型检查。
